@@ -1,0 +1,212 @@
+﻿
+using System;
+using System.Globalization;
+using System.Collections.Generic;
+using FINALS_PROJECT_OOP.Models;
+
+namespace FINALS_PROJECT_OOP.Services
+{
+    public class ConcessionaireOrderService
+    {
+        private FileManager fileManager;
+        private OrderService orderService;
+
+        // Constructor
+        public ConcessionaireOrderService()
+        {
+            fileManager = new FileManager();
+            orderService = new OrderService();
+        }
+
+        // Find the newest pending order for a specific store
+        public Order GetNextIncomingOrder(int storeID)
+        {
+            string[] records = fileManager.ReadFile("Orders.txt");
+
+            Order nextOrder = null;
+
+            foreach (string record in records)
+            {
+                string[] data = record.Split('|');
+
+                if (data.Length != 11)
+                {
+                    continue;
+                }
+
+                int orderID;
+                int userID;
+                int savedStoreID;
+                double totalAmount;
+                DateTime orderDate;
+
+                if (!int.TryParse(data[0], out orderID) ||
+                    !int.TryParse(data[1], out userID) ||
+                    !int.TryParse(data[2], out savedStoreID) ||
+                    !DateTime.TryParse(data[3],
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind,
+                        out orderDate) ||
+                    !double.TryParse(data[4],
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out totalAmount))
+                {
+                    continue;
+                }
+
+                // Only show pending orders for this store
+                if (savedStoreID != storeID ||
+                    data[5] != "Pending")
+                {
+                    continue;
+                }
+
+                // Check whether this order is newer
+                if (nextOrder == null ||
+                    orderDate > nextOrder.OrderDate ||
+                    (orderDate == nextOrder.OrderDate &&
+                     orderID > nextOrder.OrderID))
+                {
+                    DateTime? readyForPickupAt = null;
+                    DateTime? pickupDeadline = null;
+
+                    DateTime parsedDate;
+
+                    if (DateTime.TryParse(data[9], out parsedDate))
+                    {
+                        readyForPickupAt = parsedDate;
+                    }
+
+                    if (DateTime.TryParse(data[10], out parsedDate))
+                    {
+                        pickupDeadline = parsedDate;
+                    }
+
+                    nextOrder = new Order(
+                        orderID,
+                        userID,
+                        savedStoreID,
+                        orderDate,
+                        totalAmount,
+                        data[5],
+                        data[6],
+                        data[7],
+                        data[8],
+                        readyForPickupAt,
+                        pickupDeadline
+                    );
+                }
+            }
+
+            return nextOrder;
+        }
+
+        // Display only the next incoming order
+        public void DisplayNextIncomingOrder(int storeID)
+        {
+            Order order = GetNextIncomingOrder(storeID);
+
+            Console.WriteLine("\n===== INCOMING ORDER =====");
+
+            if (order == null)
+            {
+                Console.WriteLine("No incoming orders.");
+                return;
+            }
+
+            // Display the complete order
+            orderService.DisplayOrder(order.OrderID);
+
+            Console.WriteLine("\nChoose an action:");
+            Console.WriteLine("[1] Accept Order");
+            Console.WriteLine("[2] Reject Order");
+        }
+
+        // Update the status of an incoming order
+        private bool UpdateIncomingOrderStatus(
+            int orderID, int storeID, string newStatus)
+        {
+            string[] records = fileManager.ReadFile("Orders.txt");
+
+            List<string> updatedRecords = new List<string>();
+
+            bool orderFound = false;
+
+            foreach (string record in records)
+            {
+                string[] data = record.Split('|');
+
+                if (data.Length == 11)
+                {
+                    int savedOrderID;
+                    int savedStoreID;
+
+                    if (int.TryParse(data[0], out savedOrderID) &&
+                        int.TryParse(data[2], out savedStoreID) &&
+                        savedOrderID == orderID &&
+                        savedStoreID == storeID &&
+                        data[5] == "Pending")
+                    {
+                        data[5] = newStatus;
+                        orderFound = true;
+                    }
+                }
+
+                updatedRecords.Add(string.Join("|", data));
+            }
+
+            if (orderFound)
+            {
+                fileManager.WriteFile(
+                    "Orders.txt",
+                    updatedRecords.ToArray()
+                );
+            }
+
+            return orderFound;
+        }
+
+        // Accept an incoming order
+        public bool AcceptOrder(int orderID, int storeID)
+        {
+            bool success = UpdateIncomingOrderStatus(
+                orderID,
+                storeID,
+                "Accepted"
+            );
+
+            if (success)
+            {
+                Console.WriteLine("Order accepted successfully!");
+            }
+            else
+            {
+                Console.WriteLine("Order could not be accepted.");
+            }
+
+            return success;
+        }
+
+        // Reject an incoming order
+        public bool RejectOrder(int orderID, int storeID)
+        {
+            bool success = UpdateIncomingOrderStatus(
+                orderID,
+                storeID,
+                "Rejected"
+            );
+
+            if (success)
+            {
+                Console.WriteLine("Order rejected.");
+            }
+            else
+            {
+                Console.WriteLine("Order could not be rejected.");
+            }
+
+            return success;
+        }
+    }
+}
