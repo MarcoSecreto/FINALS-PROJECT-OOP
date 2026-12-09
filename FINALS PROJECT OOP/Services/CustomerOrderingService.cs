@@ -10,12 +10,14 @@ namespace FINALS_PROJECT_OOP.Services
         private StoreService storeService;
         private MenuService menuService;
         private OrderService orderService;
+        private NotificationService notificationService;
 
         public CustomerOrderingService()
         {
             storeService = new StoreService();
             menuService = new MenuService();
             orderService = new OrderService();
+            notificationService = new NotificationService();
         }
 
         // Main method for placing an order
@@ -274,6 +276,51 @@ namespace FINALS_PROJECT_OOP.Services
                 return;
             }
 
+            // Recheck stock before saving the order
+            List<MenuItem> latestMenu = menuService.LoadMenu(storeID);
+
+            foreach (MenuItem selectedItem in selectedItems)
+            {
+                bool itemFound = false;
+
+                foreach (MenuItem latestItem in latestMenu)
+                {
+                    if (latestItem.ItemID == selectedItem.ItemID)
+                    {
+                        itemFound = true;
+
+                        if (!latestItem.CheckAvailability())
+                        {
+                            Console.WriteLine(
+                                selectedItem.ItemName + " is no longer available."
+                            );
+                            return;
+                        }
+
+                        int selectedIndex = selectedItems.IndexOf(selectedItem);
+
+                        if (quantities[selectedIndex] > latestItem.Stock)
+                        {
+                            Console.WriteLine(
+                                "Insufficient stock for " + latestItem.ItemName +
+                                ". Available stock: " + latestItem.Stock
+                            );
+                            return;
+                        }
+
+                        break;
+                    }
+                }
+
+                if (!itemFound)
+                {
+                    Console.WriteLine(
+                        selectedItem.ItemName + " is no longer in the menu."
+                    );
+                    return;
+                }
+            }
+
             // Create the main order
             Order newOrder = orderService.CreateOrder(
                 userID,
@@ -283,7 +330,7 @@ namespace FINALS_PROJECT_OOP.Services
                 paymentReferenceNumber
             );
 
-            // Save each selected food item
+            // Save each selected food item and deduct stock
             for (int i = 0; i < selectedItems.Count; i++)
             {
                 MenuItem item = selectedItems[i];
@@ -294,7 +341,49 @@ namespace FINALS_PROJECT_OOP.Services
                     quantities[i],
                     item.Price
                 );
+
+                // Deduct the ordered quantity from the menu stock
+                foreach (MenuItem latestItem in latestMenu)
+                {
+                    if (latestItem.ItemID == item.ItemID)
+                    {
+                        latestItem.UpdateStock(
+                            latestItem.Stock - quantities[i]
+                        );
+
+                        break;
+                    }
+                }
             }
+
+            // Save updated menu stock
+            string[] updatedMenu = new string[latestMenu.Count];
+
+            for (int i = 0; i < latestMenu.Count; i++)
+            {
+                MenuItem item = latestMenu[i];
+
+                updatedMenu[i] =
+                    item.ItemID + "|" +
+                    item.ItemName + "|" +
+                    item.Description + "|" +
+                    item.Price + "|" +
+                    item.Stock + "|" +
+                    item.Availability;
+            }
+
+            FileManager menuFileManager = new FileManager();
+
+            menuFileManager.WriteStoreMenu(storeID, updatedMenu);
+
+            // Notify the customer that the order was submitted
+            notificationService.SendNotification(
+                userID,
+                "Your order #" + newOrder.OrderID +
+                " has been submitted and is waiting for the Concessionaire's response.",
+                "OrderPlaced",
+                "Order"
+            );
 
             Console.WriteLine("\nYour order has been placed!");
             Console.WriteLine("Order ID: " + newOrder.OrderID);

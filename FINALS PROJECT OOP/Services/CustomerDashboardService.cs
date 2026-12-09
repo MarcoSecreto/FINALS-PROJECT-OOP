@@ -8,20 +8,21 @@ namespace FINALS_PROJECT_OOP.Services
         private OrderService orderService;
         private CustomerOrderService customerOrderService;
         private CustomerOrderingService customerOrderingService;
+        private NotificationService notificationService;
 
         public CustomerDashboardService()
         {
             orderService = new OrderService();
             customerOrderService = new CustomerOrderService();
             customerOrderingService = new CustomerOrderingService();
+            notificationService = new NotificationService();
         }
 
-        // Display the Student or Faculty dashboard
         public void RunDashboard(int userID)
         {
-            bool running = true;
+            bool isRunning = true;
 
-            while (running)
+            while (isRunning)
             {
                 Console.WriteLine("\n========== CUSTOMER DASHBOARD ==========");
                 Console.WriteLine("[1] Place Order");
@@ -29,6 +30,7 @@ namespace FINALS_PROJECT_OOP.Services
                 Console.WriteLine("[3] View Orders Ready for Pickup");
                 Console.WriteLine("[4] Confirm Order Received");
                 Console.WriteLine("[5] View Past Orders");
+                Console.WriteLine("[6] Notifications");
                 Console.WriteLine("[0] Logout");
                 Console.Write("Choose an option: ");
 
@@ -56,24 +58,27 @@ namespace FINALS_PROJECT_OOP.Services
                         orderService.DisplayPastOrders(userID);
                         break;
 
+                    case "6":
+                        HandleNotifications(userID);
+                        break;
+
                     case "0":
-                        running = false;
+                        isRunning = false;
                         Console.WriteLine("Logging out...");
                         break;
 
                     default:
-                        Console.WriteLine("Invalid option.");
+                        Console.WriteLine("Invalid option. Please try again.");
                         break;
                 }
             }
         }
 
-        // Ask the customer which order they want to confirm
         private void HandleConfirmOrderReceived(int userID)
         {
             customerOrderService.DisplayReadyOrders(userID);
 
-            Console.Write("\nEnter the Order ID you received: ");
+            Console.Write("\nEnter Order ID to confirm receipt (0 to return): ");
 
             int orderID;
 
@@ -83,7 +88,34 @@ namespace FINALS_PROJECT_OOP.Services
                 return;
             }
 
+            if (orderID == 0)
+            {
+                return;
+            }
+
             customerOrderService.ConfirmOrderReceived(orderID, userID);
+        }
+
+        private void HandleNotifications(int userID)
+        {
+            notificationService.DisplayNotifications(userID);
+
+            Console.Write("\nEnter Notification ID to mark as read (0 to return): ");
+
+            int notificationID;
+
+            if (!int.TryParse(Console.ReadLine(), out notificationID))
+            {
+                Console.WriteLine("Invalid Notification ID.");
+                return;
+            }
+
+            if (notificationID == 0)
+            {
+                return;
+            }
+
+            notificationService.MarkAsRead(notificationID, userID);
         }
     }
 }

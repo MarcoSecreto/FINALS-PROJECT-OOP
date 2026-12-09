@@ -20,35 +20,64 @@ namespace FINALS_PROJECT_OOP
             Console.Write("Password: ");
             string password = Console.ReadLine() ?? "";
 
-            string role = authentication.Login(username, password);
+            int userID;
+            string role;
 
-            if (role != "")
+            bool isLoggedIn = authentication.Login(
+                username, password, out userID, out role);
+
+            if (!isLoggedIn)
             {
-                Console.WriteLine("Welcome to Food Manager!");
-
-                switch (role)
-                {
-                    case "Student":
-                        Console.WriteLine("Opening Student Dashboard...");
-                        break;
-
-                    case "Faculty":
-                        Console.WriteLine("Opening Faculty Dashboard...");
-                        break;
-
-                    case "Concessionaire":
-                        Console.WriteLine("Opening Concessionaire Dashboard...");
-                        break;
-
-                    case "Admin":
-                        Console.WriteLine("Opening Admin Dashboard...");
-                        break;
-
-                    default:
-                        Console.WriteLine("Invalid user role.");
-                        break;
-                }
+                Console.WriteLine("\nLogin failed. Exiting program...");
+                return;
             }
+
+            Console.WriteLine("\nWelcome to Food Manager!");
+
+            // Open the dashboard based on the user's role
+            switch (role)
+            {
+                case "Student":
+                case "Faculty":
+                    CustomerDashboardService customerDashboard =
+                        new CustomerDashboardService();
+
+                    customerDashboard.RunDashboard(userID);
+                    break;
+
+                case "Concessionaire":
+                    AdminStoreAssignmentService assignmentService =
+                        new AdminStoreAssignmentService();
+
+                    int storeID =
+                        assignmentService.GetAssignedStoreID(userID);
+
+                    if (storeID <= 0)
+                    {
+                        Console.WriteLine(
+                            "You are not currently assigned to a store.");
+                        return;
+                    }
+
+                    ConcessionaireDashboardService concessionaireDashboard =
+                        new ConcessionaireDashboardService();
+
+                    concessionaireDashboard.RunDashboard(storeID);
+                    break;
+
+                case "Admin":
+                    AdminDashboardService adminDashboard =
+                        new AdminDashboardService();
+
+                    adminDashboard.RunDashboard();
+                    break;
+
+                default:
+                    Console.WriteLine("Invalid user role.");
+                    break;
+            }
+
+            Console.WriteLine("\nThank you for using Food Manager!");
         }
     }
 }

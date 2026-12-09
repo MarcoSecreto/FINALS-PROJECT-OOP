@@ -10,12 +10,14 @@ namespace FINALS_PROJECT_OOP.Services
     {
         private FileManager fileManager;
         private OrderService orderService;
+        private NotificationService notificationService;
 
         // Constructor
         public ConcessionaireOrderService()
         {
             fileManager = new FileManager();
             orderService = new OrderService();
+            notificationService = new NotificationService();
         }
 
         // Find the newest pending order for a specific store
@@ -115,7 +117,6 @@ namespace FINALS_PROJECT_OOP.Services
                 return;
             }
 
-            // Display the complete order
             orderService.DisplayOrder(order.OrderID);
 
             Console.WriteLine("\nChoose an action:");
@@ -132,6 +133,7 @@ namespace FINALS_PROJECT_OOP.Services
             List<string> updatedRecords = new List<string>();
 
             bool orderFound = false;
+            int customerID = 0;
 
             foreach (string record in records)
             {
@@ -141,14 +143,18 @@ namespace FINALS_PROJECT_OOP.Services
                 {
                     int savedOrderID;
                     int savedStoreID;
+                    int savedUserID;
 
                     if (int.TryParse(data[0], out savedOrderID) &&
+                        int.TryParse(data[1], out savedUserID) &&
                         int.TryParse(data[2], out savedStoreID) &&
                         savedOrderID == orderID &&
                         savedStoreID == storeID &&
                         data[5] == "Pending")
                     {
                         data[5] = newStatus;
+
+                        customerID = savedUserID;
                         orderFound = true;
                     }
                 }
@@ -162,6 +168,28 @@ namespace FINALS_PROJECT_OOP.Services
                     "Orders.txt",
                     updatedRecords.ToArray()
                 );
+
+                // Send a notification to the customer
+                if (newStatus == "Accepted")
+                {
+                    notificationService.SendNotification(
+                        customerID,
+                        "Your order #" + orderID +
+                        " has been accepted by the Concessionaire.",
+                        "OrderAccepted",
+                        "Order"
+                    );
+                }
+                else if (newStatus == "Rejected")
+                {
+                    notificationService.SendNotification(
+                        customerID,
+                        "Your order #" + orderID +
+                        " has been rejected by the Concessionaire.",
+                        "OrderRejected",
+                        "Order"
+                    );
+                }
             }
 
             return orderFound;
@@ -179,6 +207,7 @@ namespace FINALS_PROJECT_OOP.Services
             if (success)
             {
                 Console.WriteLine("Order accepted successfully!");
+                Console.WriteLine("Customer has been notified.");
             }
             else
             {
@@ -200,6 +229,7 @@ namespace FINALS_PROJECT_OOP.Services
             if (success)
             {
                 Console.WriteLine("Order rejected.");
+                Console.WriteLine("Customer has been notified.");
             }
             else
             {

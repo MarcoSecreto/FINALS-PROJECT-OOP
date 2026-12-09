@@ -7,10 +7,12 @@ namespace FINALS_PROJECT_OOP.Services
     public class CustomerOrderService
     {
         private FileManager fileManager;
+        private NotificationService notificationService;
 
         public CustomerOrderService()
         {
             fileManager = new FileManager();
+            notificationService = new NotificationService();
         }
 
         // Display orders that are ready for pickup
@@ -131,6 +133,15 @@ namespace FINALS_PROJECT_OOP.Services
                     // Update the order status
                     data[5] = "Received";
 
+                    // Automatically confirm Cash payment
+                    bool cashPaymentConfirmed = false;
+
+                    if (data[6] == "Cash" && data[8] == "Unpaid")
+                    {
+                        data[8] = "Paid";
+                        cashPaymentConfirmed = true;
+                    }
+
                     records[i] = string.Join("|", data);
 
                     fileManager.WriteFile("Orders.txt", records);
@@ -138,6 +149,23 @@ namespace FINALS_PROJECT_OOP.Services
                     Console.WriteLine(
                         "Order successfully marked as Received!"
                     );
+
+                    // Notify the Concessionaire's customer-facing record
+                    // is updated; no separate payment action is required.
+                    if (cashPaymentConfirmed)
+                    {
+                        notificationService.SendNotification(
+                            userID,
+                            "Cash payment for order #" + orderID +
+                            " has been confirmed.",
+                            "PaymentVerified",
+                            "Payment"
+                        );
+
+                        Console.WriteLine(
+                            "Cash payment automatically marked as Paid."
+                        );
+                    }
 
                     return true;
                 }

@@ -7,30 +7,41 @@ namespace FINALS_PROJECT_OOP.Services
     public class PickupDeadlineService
     {
         private FileManager fileManager;
+        private NotificationService notificationService;
 
         public PickupDeadlineService()
         {
             fileManager = new FileManager();
+            notificationService = new NotificationService();
         }
 
-        // Check whether any orders have passed their pickup deadline
         public void UpdateExpiredOrders()
         {
             string[] records = fileManager.ReadFile("Orders.txt");
 
             bool hasChanges = false;
 
-            foreach (string record in records)
+            for (int i = 0; i < records.Length; i++)
             {
-                string[] data = record.Split('|');
+                string[] data = records[i].Split('|');
 
+                // Make sure the order record has all 11 fields.
                 if (data.Length != 11)
                 {
                     continue;
                 }
 
-                // Only check orders ready for pickup
+                // Only check orders waiting for pickup.
                 if (data[5] != "ReadyForPickup")
+                {
+                    continue;
+                }
+
+                int orderID;
+                int userID;
+
+                if (!int.TryParse(data[0], out orderID) ||
+                    !int.TryParse(data[1], out userID))
                 {
                     continue;
                 }
@@ -46,25 +57,34 @@ namespace FINALS_PROJECT_OOP.Services
                     continue;
                 }
 
-                // Check whether the deadline has passed
+                // Check whether the pickup deadline has passed.
                 if (DateTime.Now > deadline)
                 {
-                    int index = Array.IndexOf(records, record);
+                    data[5] = "Unclaimed";
 
-                    if (index >= 0)
-                    {
-                        data[5] = "Unclaimed";
-                        records[index] = string.Join("|", data);
-                        hasChanges = true;
-                    }
+                    records[i] = string.Join("|", data);
+
+                    hasChanges = true;
+
+                    // Notify the customer.
+                    notificationService.SendNotification(
+                        userID,
+                        "Your order #" + orderID +
+                        " has passed its pickup deadline and is now marked as Unclaimed.",
+                        "PickupExpired",
+                        "Order"
+                    );
+
+                    Console.WriteLine(
+                        "Order #" + orderID + " is now Unclaimed."
+                    );
                 }
             }
 
-            // Save changes only if an order has expired
+            // Save all updated order records.
             if (hasChanges)
             {
                 fileManager.WriteFile("Orders.txt", records);
-                Console.WriteLine("Expired orders have been updated.");
             }
         }
     }

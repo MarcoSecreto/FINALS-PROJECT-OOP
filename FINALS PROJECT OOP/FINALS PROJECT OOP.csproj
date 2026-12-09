@@ -57,9 +57,16 @@
     <Compile Include="Models\User.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Services\AdminDashboardService.cs" />
+    <Compile Include="Services\AdminStoreAssignmentService.cs" />
+    <Compile Include="Services\AdminStoreService.cs" />
+    <Compile Include="Services\AdminUserService.cs" />
     <Compile Include="Services\AuthenticationService.cs" />
     <Compile Include="Services\ConcessionaireDashboardService.cs" />
+    <Compile Include="Services\ConcessionaireMenuService.cs" />
     <Compile Include="Services\ConcessionaireOrderService.cs" />
+    <Compile Include="Services\ConcessionairePaymentService.cs" />
+    <Compile Include="Services\ConcessionaireReportService.cs" />
     <Compile Include="Services\CustomerDashboardService.cs" />
     <Compile Include="Services\CustomerOrderingService.cs" />
     <Compile Include="Services\CustomerOrderService.cs" />

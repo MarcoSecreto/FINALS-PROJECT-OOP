@@ -63,10 +63,16 @@ namespace FINALS_PROJECT_OOP.Models
         {
         }
 
-        public void UpdateStock()
+        // Update the item's stock quantity
+        public void UpdateStock(int newStock)
         {
+            if (newStock >= 0)
+            {
+                stock = newStock;
+            }
         }
 
+        // Check whether the item can still be ordered
         public bool CheckAvailability()
         {
             return availability && stock > 0;

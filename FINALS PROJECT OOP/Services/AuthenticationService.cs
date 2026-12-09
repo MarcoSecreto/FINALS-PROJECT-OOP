@@ -28,8 +28,12 @@ namespace FINALS_PROJECT_OOP.Services
         }
 
         // Check login credentials
-        public string Login(string username, string password)
+        public bool Login(string username, string password,
+                          out int userID, out string role)
         {
+            userID = 0;
+            role = "";
+
             // Read user records from Users.txt
             string[] users = fileManager.ReadFile("Users.txt");
 
@@ -45,6 +49,13 @@ namespace FINALS_PROJECT_OOP.Services
                     continue;
                 }
 
+                int savedUserID;
+
+                if (!int.TryParse(data[0], out savedUserID))
+                {
+                    continue;
+                }
+
                 string savedUsername = data[1];
                 string savedPassword = data[2];
                 string savedRole = data[6];
@@ -56,16 +67,19 @@ namespace FINALS_PROJECT_OOP.Services
                     if (savedStatus != "Active")
                     {
                         Console.WriteLine("Account is inactive.");
-                        return "";
+                        return false;
                     }
 
+                    userID = savedUserID;
+                    role = savedRole;
+
                     Console.WriteLine("Login successful!");
-                    return savedRole;
+                    return true;
                 }
             }
 
             Console.WriteLine("Invalid username or password.");
-            return "";
+            return false;
         }
     }
 }

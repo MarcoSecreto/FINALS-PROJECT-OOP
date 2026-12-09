@@ -9,10 +9,12 @@ namespace FINALS_PROJECT_OOP.Services
     public class OrderService
     {
         private FileManager fileManager;
+        private NotificationService notificationService;
 
         public OrderService()
         {
             fileManager = new FileManager();
+            notificationService = new NotificationService();
         }
 
         // Generate the next available Order ID
@@ -488,8 +490,10 @@ namespace FINALS_PROJECT_OOP.Services
 
                 int savedOrderID;
                 int savedStoreID;
+                int customerID;
 
                 if (!int.TryParse(data[0], out savedOrderID) ||
+                    !int.TryParse(data[1], out customerID) ||
                     !int.TryParse(data[2], out savedStoreID))
                 {
                     continue;
@@ -510,8 +514,19 @@ namespace FINALS_PROJECT_OOP.Services
 
                     fileManager.WriteFile("Orders.txt", records);
 
+                    // Notify the customer that the order is ready
+                    notificationService.SendNotification(
+                        customerID,
+                        "Your order #" + orderID +
+                        " is ready for pickup. Please collect it before " +
+                        deadline.ToString("hh:mm tt") + ".",
+                        "OrderReady",
+                        "Order"
+                    );
+
                     Console.WriteLine("Order is ready for pickup!");
                     Console.WriteLine("Pickup deadline: " + deadline);
+                    Console.WriteLine("Customer has been notified.");
 
                     return true;
                 }
