@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using FINALS_PROJECT_OOP.Models;
 
 namespace FINALS_PROJECT_OOP.Services
@@ -29,11 +30,61 @@ namespace FINALS_PROJECT_OOP.Services
 
             int highestID = 0;
 
+            // Check existing menu items.
             foreach (MenuItem item in items)
             {
                 if (item.ItemID > highestID)
                 {
                     highestID = item.ItemID;
+                }
+            }
+
+            // Find historical item IDs used by this store.
+            string[] orderRecords = fileManager.ReadFile("Orders.txt");
+            string[] orderItemRecords = fileManager.ReadFile("OrderItems.txt");
+
+            List<int> storeOrderIDs = new List<int>();
+
+            foreach (string record in orderRecords)
+            {
+                string[] data = record.Split('|');
+
+                if (data.Length != 11)
+                {
+                    continue;
+                }
+
+                int savedOrderID;
+                int savedStoreID;
+
+                if (int.TryParse(data[0], out savedOrderID) &&
+                    int.TryParse(data[2], out savedStoreID) &&
+                    savedStoreID == storeID)
+                {
+                    storeOrderIDs.Add(savedOrderID);
+                }
+            }
+
+            foreach (string record in orderItemRecords)
+            {
+                string[] data = record.Split('|');
+
+                if (data.Length != 6)
+                {
+                    continue;
+                }
+
+                int savedOrderID;
+                int savedItemID;
+
+                if (int.TryParse(data[1], out savedOrderID) &&
+                    int.TryParse(data[2], out savedItemID))
+                {
+                    if (storeOrderIDs.Contains(savedOrderID) &&
+                        savedItemID > highestID)
+                    {
+                        highestID = savedItemID;
+                    }
                 }
             }
 
@@ -48,7 +99,8 @@ namespace FINALS_PROJECT_OOP.Services
             Console.Write("Food Item Name: ");
             string itemName = Console.ReadLine() ?? "";
 
-            if (string.IsNullOrWhiteSpace(itemName) || itemName.Contains("|"))
+            if (string.IsNullOrWhiteSpace(itemName) ||
+                itemName.Contains("|"))
             {
                 Console.WriteLine("Invalid food item name.");
                 return;
@@ -59,7 +111,9 @@ namespace FINALS_PROJECT_OOP.Services
 
             if (description.Contains("|"))
             {
-                Console.WriteLine("Description cannot contain the | character.");
+                Console.WriteLine(
+                    "Description cannot contain the | character."
+                );
                 return;
             }
 
@@ -67,7 +121,11 @@ namespace FINALS_PROJECT_OOP.Services
 
             double price;
 
-            if (!double.TryParse(Console.ReadLine(), out price) || price <= 0)
+            if (!double.TryParse(
+                Console.ReadLine(),
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out price) || price <= 0)
             {
                 Console.WriteLine("Invalid price.");
                 return;
@@ -77,16 +135,20 @@ namespace FINALS_PROJECT_OOP.Services
 
             int stock;
 
-            if (!int.TryParse(Console.ReadLine(), out stock) || stock < 0)
+            if (!int.TryParse(Console.ReadLine(), out stock) ||
+                stock < 0)
             {
                 Console.WriteLine("Invalid stock quantity.");
                 return;
             }
 
             Console.Write("Is this item available? (Y/N): ");
-            string availabilityInput = (Console.ReadLine() ?? "").Trim().ToUpper();
 
-            if (availabilityInput != "Y" && availabilityInput != "N")
+            string availabilityInput =
+                (Console.ReadLine() ?? "").Trim().ToUpper();
+
+            if (availabilityInput != "Y" &&
+                availabilityInput != "N")
             {
                 Console.WriteLine("Please enter Y or N.");
                 return;
@@ -100,16 +162,23 @@ namespace FINALS_PROJECT_OOP.Services
                 itemID + "|" +
                 itemName + "|" +
                 description + "|" +
-                price + "|" +
+                price.ToString(
+                    CultureInfo.InvariantCulture) + "|" +
                 stock + "|" +
-                availability;
+                availability.ToString().ToLower();
 
-            string[] existingRecords = fileManager.ReadStoreMenu(storeID);
+            string[] existingRecords =
+                fileManager.ReadStoreMenu(storeID);
 
-            List<string> updatedRecords = new List<string>(existingRecords);
+            List<string> updatedRecords =
+                new List<string>(existingRecords);
+
             updatedRecords.Add(record);
 
-            fileManager.WriteStoreMenu(storeID, updatedRecords.ToArray());
+            fileManager.WriteStoreMenu(
+                storeID,
+                updatedRecords.ToArray()
+            );
 
             Console.WriteLine("Menu item added successfully!");
             Console.WriteLine("New Item ID: " + itemID);
@@ -150,10 +219,14 @@ namespace FINALS_PROJECT_OOP.Services
 
                 if (savedItemID == itemID)
                 {
-                    Console.WriteLine("Current Availability: " + data[5]);
+                    Console.WriteLine(
+                        "Current Availability: " + data[5]
+                    );
+
                     Console.Write("Set availability (Y/N): ");
 
-                    string choice = (Console.ReadLine() ?? "").Trim().ToUpper();
+                    string choice =
+                        (Console.ReadLine() ?? "").Trim().ToUpper();
 
                     if (choice != "Y" && choice != "N")
                     {
@@ -167,7 +240,10 @@ namespace FINALS_PROJECT_OOP.Services
 
                     fileManager.WriteStoreMenu(storeID, records);
 
-                    Console.WriteLine("Item availability updated successfully!");
+                    Console.WriteLine(
+                        "Item availability updated successfully!"
+                    );
+
                     return;
                 }
             }
@@ -193,6 +269,7 @@ namespace FINALS_PROJECT_OOP.Services
             string[] records = fileManager.ReadStoreMenu(storeID);
 
             List<string> updatedRecords = new List<string>();
+
             bool found = false;
 
             foreach (string record in records)
@@ -229,7 +306,10 @@ namespace FINALS_PROJECT_OOP.Services
                 return;
             }
 
-            fileManager.WriteStoreMenu(storeID, updatedRecords.ToArray());
+            fileManager.WriteStoreMenu(
+                storeID,
+                updatedRecords.ToArray()
+            );
 
             Console.WriteLine("Menu item removed successfully!");
         }

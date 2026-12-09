@@ -16,21 +16,27 @@ namespace FINALS_PROJECT_OOP.Services
             fileManager = new FileManager();
         }
 
-        // Generate a unique User ID.
-        private int GenerateUserID()
+        // Check records for previously used User IDs.
+        private int CheckUserIDs(
+            string fileName,
+            int userIDIndex,
+            int expectedFields,
+            int highestID)
         {
-            string[] records = fileManager.ReadFile("Users.txt");
-
-            int highestID = 0;
+            string[] records = fileManager.ReadFile(fileName);
 
             foreach (string record in records)
             {
                 string[] data = record.Split('|');
 
+                if (data.Length != expectedFields)
+                {
+                    continue;
+                }
+
                 int savedID;
 
-                if (data.Length == 8 &&
-                    int.TryParse(data[0], out savedID))
+                if (int.TryParse(data[userIDIndex], out savedID))
                 {
                     if (savedID > highestID)
                     {
@@ -38,6 +44,30 @@ namespace FINALS_PROJECT_OOP.Services
                     }
                 }
             }
+
+            return highestID;
+        }
+
+        // Generate a unique User ID.
+        private int GenerateUserID()
+        {
+            int highestID = 0;
+
+            // Check registered users.
+            highestID = CheckUserIDs(
+                "Users.txt", 0, 8, highestID);
+
+            // Check historical orders.
+            highestID = CheckUserIDs(
+                "Orders.txt", 1, 11, highestID);
+
+            // Check historical notifications.
+            highestID = CheckUserIDs(
+                "Notifications.txt", 1, 7, highestID);
+
+            // Check store assignments.
+            highestID = CheckUserIDs(
+                "StoreAssignments.txt", 1, 4, highestID);
 
             return highestID + 1;
         }
@@ -231,7 +261,9 @@ namespace FINALS_PROJECT_OOP.Services
                 string[] data = record.Split('|');
 
                 if (data.Length != 4)
+                {
                     continue;
+                }
 
                 int assignedUserID;
 
@@ -254,7 +286,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int userID;
 
-            if (!int.TryParse(Console.ReadLine(), out userID))
+            if (!int.TryParse(Console.ReadLine(), out userID) ||
+                userID < 0)
             {
                 Console.WriteLine("Invalid User ID.");
                 return;

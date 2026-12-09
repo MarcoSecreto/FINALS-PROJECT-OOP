@@ -82,7 +82,9 @@ namespace FINALS_PROJECT_OOP.Services
             {
                 string[] data = record.Split('|');
 
-                if (data.Length == 8 && data[6] == "Concessionaire")
+                if (data.Length == 8 &&
+                    data[6] == "Concessionaire" &&
+                    data[7] == "Active")
                 {
                     Console.WriteLine(
                         "User ID: " + data[0] +
@@ -94,7 +96,7 @@ namespace FINALS_PROJECT_OOP.Services
 
             if (!hasConcessionaires)
             {
-                Console.WriteLine("No Concessionaires found.");
+                Console.WriteLine("No active Concessionaires found.");
                 return;
             }
 
@@ -126,7 +128,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int userID;
 
-            if (!int.TryParse(Console.ReadLine(), out userID))
+            if (!int.TryParse(Console.ReadLine(), out userID) ||
+                userID <= 0)
             {
                 Console.WriteLine("Invalid User ID.");
                 return;
@@ -135,7 +138,7 @@ namespace FINALS_PROJECT_OOP.Services
             if (!IsConcessionaire(users, userID))
             {
                 Console.WriteLine(
-                    "The selected user is not a valid Concessionaire.");
+                    "The selected user is not an active Concessionaire.");
                 return;
             }
 
@@ -163,7 +166,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int storeID;
 
-            if (!int.TryParse(Console.ReadLine(), out storeID))
+            if (!int.TryParse(Console.ReadLine(), out storeID) ||
+                storeID <= 0)
             {
                 Console.WriteLine("Invalid Store ID.");
                 return;
@@ -214,7 +218,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int assignmentID;
 
-            if (!int.TryParse(Console.ReadLine(), out assignmentID))
+            if (!int.TryParse(Console.ReadLine(), out assignmentID) ||
+                assignmentID < 0)
             {
                 Console.WriteLine("Invalid Assignment ID.");
                 return;
@@ -225,6 +230,7 @@ namespace FINALS_PROJECT_OOP.Services
 
             int selectedIndex = -1;
             int currentStoreID = 0;
+            int assignedUserID = 0;
 
             for (int i = 0; i < assignments.Length; i++)
             {
@@ -238,6 +244,7 @@ namespace FINALS_PROJECT_OOP.Services
                 if (int.TryParse(data[0], out savedAssignmentID) &&
                     savedAssignmentID == assignmentID)
                 {
+                    int.TryParse(data[1], out assignedUserID);
                     int.TryParse(data[2], out currentStoreID);
                     selectedIndex = i;
                     break;
@@ -247,6 +254,16 @@ namespace FINALS_PROJECT_OOP.Services
             if (selectedIndex == -1)
             {
                 Console.WriteLine("Assignment not found.");
+                return;
+            }
+
+            string[] users = fileManager.ReadFile("Users.txt");
+
+            if (!IsConcessionaire(users, assignedUserID))
+            {
+                Console.WriteLine(
+                    "This assignment does not belong to an active Concessionaire.");
+
                 return;
             }
 
@@ -268,7 +285,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int newStoreID;
 
-            if (!int.TryParse(Console.ReadLine(), out newStoreID))
+            if (!int.TryParse(Console.ReadLine(), out newStoreID) ||
+                newStoreID <= 0)
             {
                 Console.WriteLine("Invalid Store ID.");
                 return;
@@ -340,7 +358,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int assignmentID;
 
-            if (!int.TryParse(Console.ReadLine(), out assignmentID))
+            if (!int.TryParse(Console.ReadLine(), out assignmentID) ||
+                assignmentID < 0)
             {
                 Console.WriteLine("Invalid Assignment ID.");
                 return;
@@ -418,7 +437,7 @@ namespace FINALS_PROJECT_OOP.Services
             return 0;
         }
 
-        // Check whether a user is a Concessionaire.
+        // Check whether a user is an active Concessionaire.
         private bool IsConcessionaire(string[] users, int userID)
         {
             foreach (string record in users)
@@ -432,7 +451,8 @@ namespace FINALS_PROJECT_OOP.Services
 
                 if (int.TryParse(data[0], out existingUserID) &&
                     existingUserID == userID &&
-                    data[6] == "Concessionaire")
+                    data[6] == "Concessionaire" &&
+                    data[7] == "Active")
                 {
                     return true;
                 }

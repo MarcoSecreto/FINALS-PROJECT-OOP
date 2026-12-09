@@ -122,6 +122,14 @@ namespace FINALS_PROJECT_OOP.Services
 
                         fileManager.WriteFile("Orders.txt", records);
 
+                        notificationService.SendNotification(
+                            userID,
+                            "Your order #" + orderID +
+                            " has passed its pickup deadline and is now marked as Unclaimed.",
+                            "PickupExpired",
+                            "Order"
+                        );
+
                         Console.WriteLine(
                             "The pickup deadline has passed. " +
                             "Your order is now marked as Unclaimed."
@@ -133,15 +141,7 @@ namespace FINALS_PROJECT_OOP.Services
                     // Update the order status
                     data[5] = "Received";
 
-                    // Automatically confirm Cash payment
-                    bool cashPaymentConfirmed = false;
-
-                    if (data[6] == "Cash" && data[8] == "Unpaid")
-                    {
-                        data[8] = "Paid";
-                        cashPaymentConfirmed = true;
-                    }
-
+                    // Save the updated order
                     records[i] = string.Join("|", data);
 
                     fileManager.WriteFile("Orders.txt", records);
@@ -150,20 +150,13 @@ namespace FINALS_PROJECT_OOP.Services
                         "Order successfully marked as Received!"
                     );
 
-                    // Notify the Concessionaire's customer-facing record
-                    // is updated; no separate payment action is required.
-                    if (cashPaymentConfirmed)
+                    // Cash payment remains Unpaid.
+                    // The Concessionaire must confirm the payment.
+                    if (data[6] == "Cash" && data[8] == "Unpaid")
                     {
-                        notificationService.SendNotification(
-                            userID,
-                            "Cash payment for order #" + orderID +
-                            " has been confirmed.",
-                            "PaymentVerified",
-                            "Payment"
-                        );
-
                         Console.WriteLine(
-                            "Cash payment automatically marked as Paid."
+                            "Please wait for the Concessionaire " +
+                            "to confirm your cash payment."
                         );
                     }
 

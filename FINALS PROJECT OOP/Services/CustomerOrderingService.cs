@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using FINALS_PROJECT_OOP.Models;
 
 namespace FINALS_PROJECT_OOP.Services
@@ -11,6 +12,7 @@ namespace FINALS_PROJECT_OOP.Services
         private MenuService menuService;
         private OrderService orderService;
         private NotificationService notificationService;
+        private FileManager fileManager;
 
         public CustomerOrderingService()
         {
@@ -18,9 +20,10 @@ namespace FINALS_PROJECT_OOP.Services
             menuService = new MenuService();
             orderService = new OrderService();
             notificationService = new NotificationService();
+            fileManager = new FileManager();
         }
 
-        // Main method for placing an order
+        // Main method for placing an order.
         public void PlaceOrder(int userID)
         {
             List<Store> stores = storeService.LoadStores();
@@ -51,7 +54,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int storeID;
 
-            if (!int.TryParse(Console.ReadLine(), out storeID))
+            if (!int.TryParse(Console.ReadLine(), out storeID) ||
+                storeID <= 0)
             {
                 Console.WriteLine("Invalid Store ID.");
                 return;
@@ -75,7 +79,7 @@ namespace FINALS_PROJECT_OOP.Services
                 return;
             }
 
-            // Load the selected store's menu
+            // Load the selected store's menu.
             List<MenuItem> menuItems = menuService.LoadMenu(storeID);
 
             Console.WriteLine(
@@ -94,8 +98,10 @@ namespace FINALS_PROJECT_OOP.Services
                     Console.WriteLine("Item ID: " + item.ItemID);
                     Console.WriteLine("Name: " + item.ItemName);
                     Console.WriteLine("Description: " + item.Description);
-                    Console.WriteLine("Price: PHP " +
-                        item.Price.ToString("F2"));
+                    Console.WriteLine(
+                        "Price: PHP " +
+                        item.Price.ToString("F2", CultureInfo.InvariantCulture)
+                    );
                     Console.WriteLine("Stock: " + item.Stock);
                 }
             }
@@ -106,11 +112,10 @@ namespace FINALS_PROJECT_OOP.Services
                 return;
             }
 
-            // Temporarily store the customer's selections
+            // Temporarily store the customer's selections.
             List<MenuItem> selectedItems = new List<MenuItem>();
             List<int> quantities = new List<int>();
 
-            double totalAmount = 0;
             bool selectingItems = true;
 
             while (selectingItems)
@@ -155,7 +160,7 @@ namespace FINALS_PROJECT_OOP.Services
                     continue;
                 }
 
-                // Prevent selecting the same item multiple times
+                // Prevent selecting the same item multiple times.
                 bool alreadySelected = false;
 
                 foreach (MenuItem item in selectedItems)
@@ -201,15 +206,12 @@ namespace FINALS_PROJECT_OOP.Services
                 selectedItems.Add(selectedItem);
                 quantities.Add(quantity);
 
-                double subtotal = selectedItem.Price * quantity;
-                totalAmount += subtotal;
-
                 Console.WriteLine(
                     selectedItem.ItemName + " added to your order."
                 );
             }
 
-            // Choose payment method
+            // Choose payment method.
             Console.WriteLine("\n========== PAYMENT METHOD ==========");
             Console.WriteLine("[1] Cash");
             Console.WriteLine("[2] GCash");
@@ -229,12 +231,15 @@ namespace FINALS_PROJECT_OOP.Services
                 paymentMethod = "GCash";
 
                 Console.Write("Enter GCash Reference Number: ");
-                paymentReferenceNumber = Console.ReadLine() ?? "";
 
-                if (string.IsNullOrWhiteSpace(paymentReferenceNumber))
+                paymentReferenceNumber =
+                    (Console.ReadLine() ?? "").Trim();
+
+                if (string.IsNullOrWhiteSpace(paymentReferenceNumber) ||
+                    paymentReferenceNumber.Contains("|"))
                 {
                     Console.WriteLine(
-                        "Reference number cannot be empty."
+                        "Invalid GCash reference number."
                     );
 
                     return;
@@ -246,82 +251,101 @@ namespace FINALS_PROJECT_OOP.Services
                 return;
             }
 
-            // Display order summary
-            Console.WriteLine("\n========== ORDER SUMMARY ==========");
+            // Recheck the latest menu before confirming the order.
+            List<MenuItem> latestMenu = menuService.LoadMenu(storeID);
+
+            List<MenuItem> latestSelectedItems =
+                new List<MenuItem>();
+
+            double totalAmount = 0;
 
             for (int i = 0; i < selectedItems.Count; i++)
             {
-                MenuItem item = selectedItems[i];
+                MenuItem originalItem = selectedItems[i];
+
+                MenuItem latestItem = null;
+
+                foreach (MenuItem item in latestMenu)
+                {
+                    if (item.ItemID == originalItem.ItemID)
+                    {
+                        latestItem = item;
+                        break;
+                    }
+                }
+
+                if (latestItem == null)
+                {
+                    Console.WriteLine(
+                        originalItem.ItemName +
+                        " is no longer in the menu."
+                    );
+
+                    return;
+                }
+
+                if (!latestItem.CheckAvailability())
+                {
+                    Console.WriteLine(
+                        latestItem.ItemName +
+                        " is no longer available."
+                    );
+
+                    return;
+                }
+
+                if (quantities[i] > latestItem.Stock)
+                {
+                    Console.WriteLine(
+                        "Insufficient stock for " + latestItem.ItemName +
+                        ". Available stock: " + latestItem.Stock
+                    );
+
+                    return;
+                }
+
+                latestSelectedItems.Add(latestItem);
+
+                // Calculate using the latest menu price.
+                totalAmount += latestItem.Price * quantities[i];
+            }
+
+            // Display the final order summary using current prices.
+            Console.WriteLine("\n========== ORDER SUMMARY ==========");
+
+            for (int i = 0; i < latestSelectedItems.Count; i++)
+            {
+                MenuItem item = latestSelectedItems[i];
 
                 double subtotal = item.Price * quantities[i];
 
                 Console.WriteLine(
                     item.ItemName + " x " + quantities[i] +
-                    " = PHP " + subtotal.ToString("F2")
+                    " = PHP " +
+                    subtotal.ToString("F2", CultureInfo.InvariantCulture)
                 );
             }
 
             Console.WriteLine("--------------------------------");
             Console.WriteLine("Store: " + selectedStore.StoreName);
             Console.WriteLine("Payment: " + paymentMethod);
-            Console.WriteLine("Total: PHP " + totalAmount.ToString("F2"));
+            Console.WriteLine(
+                "Total: PHP " +
+                totalAmount.ToString("F2", CultureInfo.InvariantCulture)
+            );
 
             Console.Write("\nConfirm order? (Y/N): ");
 
-            string confirmation = Console.ReadLine() ?? "";
+            string confirmation =
+                (Console.ReadLine() ?? "").Trim().ToUpperInvariant();
 
-            if (confirmation.ToUpper() != "Y")
+            if (confirmation != "Y")
             {
                 Console.WriteLine("Order was not placed.");
                 return;
             }
 
-            // Recheck stock before saving the order
-            List<MenuItem> latestMenu = menuService.LoadMenu(storeID);
-
-            foreach (MenuItem selectedItem in selectedItems)
-            {
-                bool itemFound = false;
-
-                foreach (MenuItem latestItem in latestMenu)
-                {
-                    if (latestItem.ItemID == selectedItem.ItemID)
-                    {
-                        itemFound = true;
-
-                        if (!latestItem.CheckAvailability())
-                        {
-                            Console.WriteLine(
-                                selectedItem.ItemName + " is no longer available."
-                            );
-                            return;
-                        }
-
-                        int selectedIndex = selectedItems.IndexOf(selectedItem);
-
-                        if (quantities[selectedIndex] > latestItem.Stock)
-                        {
-                            Console.WriteLine(
-                                "Insufficient stock for " + latestItem.ItemName +
-                                ". Available stock: " + latestItem.Stock
-                            );
-                            return;
-                        }
-
-                        break;
-                    }
-                }
-
-                if (!itemFound)
-                {
-                    Console.WriteLine(
-                        selectedItem.ItemName + " is no longer in the menu."
-                    );
-                    return;
-                }
-            }
-
-            // Create the main order
+            // Create the main order using the updated total.
             Order newOrder = orderService.CreateOrder(
                 userID,
                 storeID,
@@ -330,10 +354,10 @@ namespace FINALS_PROJECT_OOP.Services
                 paymentReferenceNumber
             );
 
-            // Save each selected food item and deduct stock
-            for (int i = 0; i < selectedItems.Count; i++)
+            // Save each selected food item and deduct stock.
+            for (int i = 0; i < latestSelectedItems.Count; i++)
             {
-                MenuItem item = selectedItems[i];
+                MenuItem item = latestSelectedItems[i];
 
                 orderService.AddOrderItem(
                     newOrder.OrderID,
@@ -342,21 +366,10 @@ namespace FINALS_PROJECT_OOP.Services
                     item.Price
                 );
 
-                // Deduct the ordered quantity from the menu stock
-                foreach (MenuItem latestItem in latestMenu)
-                {
-                    if (latestItem.ItemID == item.ItemID)
-                    {
-                        latestItem.UpdateStock(
-                            latestItem.Stock - quantities[i]
-                        );
-
-                        break;
-                    }
-                }
+                item.UpdateStock(item.Stock - quantities[i]);
             }
 
-            // Save updated menu stock
+            // Save updated menu stock.
             string[] updatedMenu = new string[latestMenu.Count];
 
             for (int i = 0; i < latestMenu.Count; i++)
@@ -367,16 +380,14 @@ namespace FINALS_PROJECT_OOP.Services
                     item.ItemID + "|" +
                     item.ItemName + "|" +
                     item.Description + "|" +
-                    item.Price + "|" +
+                    item.Price.ToString(CultureInfo.InvariantCulture) + "|" +
                     item.Stock + "|" +
-                    item.Availability;
+                    item.Availability.ToString().ToLowerInvariant();
             }
 
-            FileManager menuFileManager = new FileManager();
+            fileManager.WriteStoreMenu(storeID, updatedMenu);
 
-            menuFileManager.WriteStoreMenu(storeID, updatedMenu);
-
-            // Notify the customer that the order was submitted
+            // Notify the customer that the order was submitted.
             notificationService.SendNotification(
                 userID,
                 "Your order #" + newOrder.OrderID +

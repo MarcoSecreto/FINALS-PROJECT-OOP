@@ -1,7 +1,6 @@
 ﻿
 using System;
 using System.Collections.Generic;
-using System.IO;
 using FINALS_PROJECT_OOP.Models;
 
 namespace FINALS_PROJECT_OOP.Services
@@ -35,7 +34,9 @@ namespace FINALS_PROJECT_OOP.Services
                 string[] data = record.Split('|');
 
                 if (data.Length != 3)
+                {
                     continue;
+                }
 
                 int existingID;
 
@@ -75,7 +76,8 @@ namespace FINALS_PROJECT_OOP.Services
                     StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine(
-                        "A store with that name already exists.");
+                        "A store with that name already exists."
+                    );
 
                     return;
                 }
@@ -106,7 +108,9 @@ namespace FINALS_PROJECT_OOP.Services
                 string[] data = record.Split('|');
 
                 if (data.Length != 4)
+                {
                     continue;
+                }
 
                 int assignedStoreID;
 
@@ -129,7 +133,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             int storeID;
 
-            if (!int.TryParse(Console.ReadLine(), out storeID))
+            if (!int.TryParse(Console.ReadLine(), out storeID) ||
+                storeID < 0)
             {
                 Console.WriteLine("Invalid Store ID.");
                 return;
@@ -145,10 +150,12 @@ namespace FINALS_PROJECT_OOP.Services
             {
                 Console.WriteLine(
                     "\nThis store cannot be deleted because a " +
-                    "Concessionaire is currently assigned to it.");
+                    "Concessionaire is currently assigned to it."
+                );
 
                 Console.WriteLine(
-                    "Please remove the store assignment first.");
+                    "Please remove the store assignment first."
+                );
 
                 return;
             }
@@ -194,7 +201,8 @@ namespace FINALS_PROJECT_OOP.Services
             }
 
             Console.Write(
-                "Are you sure you want to delete this store? (Y/N): ");
+                "Are you sure you want to delete this store? (Y/N): "
+            );
 
             string confirmation =
                 (Console.ReadLine() ?? "").Trim().ToUpper();
@@ -213,8 +221,7 @@ namespace FINALS_PROJECT_OOP.Services
             Console.WriteLine("Store deleted successfully.");
 
             // The menu file is intentionally preserved.
-            // This prevents the Store ID from being reused and
-            // keeps historical menu data available.
+            // This protects historical menu data.
         }
     }
 }

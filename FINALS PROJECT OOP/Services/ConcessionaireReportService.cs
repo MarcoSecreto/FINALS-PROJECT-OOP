@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using FINALS_PROJECT_OOP.Models;
 
 namespace FINALS_PROJECT_OOP.Services
@@ -54,7 +55,11 @@ namespace FINALS_PROJECT_OOP.Services
 
                 double amount;
 
-                if (!double.TryParse(data[4], out amount))
+                if (!double.TryParse(
+                    data[4],
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out amount))
                 {
                     continue;
                 }
@@ -65,7 +70,10 @@ namespace FINALS_PROJECT_OOP.Services
 
             Console.WriteLine("\n========== SALES REPORT ==========");
             Console.WriteLine("Total Completed Orders: " + totalOrders);
-            Console.WriteLine("Total Sales: " + totalSales.ToString("F2"));
+            Console.WriteLine(
+                "Total Sales: PHP " +
+                totalSales.ToString("F2", CultureInfo.InvariantCulture)
+            );
             Console.WriteLine("=================================");
         }
 
@@ -77,7 +85,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             List<MenuItem> menuItems = menuService.LoadMenu(storeID);
 
-            Dictionary<int, int> itemSales = new Dictionary<int, int>();
+            Dictionary<int, int> itemSales =
+                new Dictionary<int, int>();
 
             // Find completed orders belonging to this store.
             List<int> completedOrderIDs = new List<int>();
@@ -100,7 +109,8 @@ namespace FINALS_PROJECT_OOP.Services
                     continue;
                 }
 
-                if (savedStoreID == storeID && data[5] == "Received")
+                if (savedStoreID == storeID &&
+                    data[5] == "Received")
                 {
                     completedOrderIDs.Add(orderID);
                 }
@@ -152,7 +162,7 @@ namespace FINALS_PROJECT_OOP.Services
 
             foreach (KeyValuePair<int, int> item in itemSales)
             {
-                string itemName = "Unknown Item";
+                string itemName = "Item ID: " + item.Key;
 
                 foreach (MenuItem menuItem in menuItems)
                 {

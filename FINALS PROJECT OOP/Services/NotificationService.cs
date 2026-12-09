@@ -46,9 +46,14 @@ namespace FINALS_PROJECT_OOP.Services
             string notificationType,
             string notificationCategory)
         {
-            if (string.IsNullOrWhiteSpace(message))
+            if (string.IsNullOrWhiteSpace(message) ||
+                string.IsNullOrWhiteSpace(notificationType) ||
+                string.IsNullOrWhiteSpace(notificationCategory) ||
+                message.Contains("|") ||
+                notificationType.Contains("|") ||
+                notificationCategory.Contains("|"))
             {
-                Console.WriteLine("Notification message cannot be empty.");
+                Console.WriteLine("Invalid notification information.");
                 return;
             }
 
@@ -60,7 +65,7 @@ namespace FINALS_PROJECT_OOP.Services
                 userID + "|" +
                 message + "|" +
                 "false" + "|" +
-                dateCreated.ToString("O") + "|" +
+                dateCreated.ToString("O", CultureInfo.InvariantCulture) + "|" +
                 notificationType + "|" +
                 notificationCategory;
 

@@ -62,8 +62,8 @@ namespace FINALS_PROJECT_OOP.Services
                 Console.WriteLine("Order ID: " + data[0]);
                 Console.WriteLine("Payment Method: " + data[6]);
                 Console.WriteLine("Payment Reference: " +
-                    (data[7] == "" ? "None" : data[7]));
-                Console.WriteLine("Amount: " + data[4]);
+                    (string.IsNullOrWhiteSpace(data[7]) ? "None" : data[7]));
+                Console.WriteLine("Amount: PHP " + data[4]);
                 Console.WriteLine("Order Status: " + data[5]);
                 Console.WriteLine("Payment Status: " + data[8]);
             }
@@ -167,6 +167,17 @@ namespace FINALS_PROJECT_OOP.Services
                 {
                     Console.WriteLine(
                         "Cash payment can only be confirmed after the customer receives the order."
+                    );
+
+                    return false;
+                }
+
+                // GCash verification requires a reference number.
+                if (requiredMethod == "GCash" &&
+                    string.IsNullOrWhiteSpace(data[7]))
+                {
+                    Console.WriteLine(
+                        "This order has no GCash reference number."
                     );
 
                     return false;
