@@ -1,1 +1,4 @@
-﻿
+﻿1|2|Your order #1001 has been submitted and is waiting for the Concessionaire's response.|false|2026-12-10T13:38:43.4396432+08:00|OrderPlaced|Order
+2|2|Your order #1002 has been submitted and is waiting for the Concessionaire's response.|false|2026-12-10T13:45:49.1315127+08:00|OrderPlaced|Order
+3|2|Your order #1003 has been submitted and is waiting for the Concessionaire's response.|false|2026-12-10T13:47:14.8472326+08:00|OrderPlaced|Order
+4|2|Your order #1002 has been accepted by the Concessionaire.|false|2026-12-10T13:58:53.4511433+08:00|OrderAccepted|Order

@@ -6,9 +6,13 @@ namespace FINALS_PROJECT_OOP.Services
 {
     public class FileManager
     {
-        // Main data folder
-        private string dataFolder = Path.Combine(
-            Directory.GetCurrentDirectory(), "Data");
+        // Main project Data folder
+        private string dataFolder = Path.GetFullPath(
+            Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                @"..\..\Data"
+            )
+        );
 
         // Create the Data folder if it does not exist
         public FileManager()

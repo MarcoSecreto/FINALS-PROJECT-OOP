@@ -8,6 +8,8 @@ namespace FINALS_PROJECT_OOP
     {
         static void Main(string[] args)
         {
+            Console.Clear();
+
             AuthenticationService authentication =
                 new AuthenticationService();
 
@@ -29,12 +31,14 @@ namespace FINALS_PROJECT_OOP
             if (!isLoggedIn)
             {
                 Console.WriteLine("\nLogin failed. Exiting program...");
+                Pause();
                 return;
             }
 
             Console.WriteLine("\nWelcome to Food Manager!");
+            Pause();
 
-            // Open the dashboard based on the user's role
+            // Open the dashboard based on the user's role.
             switch (role)
             {
                 case "Student":
@@ -56,6 +60,8 @@ namespace FINALS_PROJECT_OOP
                     {
                         Console.WriteLine(
                             "You are not currently assigned to a store.");
+
+                        Pause();
                         return;
                     }
 
@@ -74,10 +80,23 @@ namespace FINALS_PROJECT_OOP
 
                 default:
                     Console.WriteLine("Invalid user role.");
+                    Pause();
                     break;
             }
 
+            Console.Clear();
+
+            Console.WriteLine("===== FOOD MANAGER =====");
             Console.WriteLine("\nThank you for using Food Manager!");
+
+            Pause();
+        }
+
+        // Wait for the user before closing the program.
+        static void Pause()
+        {
+            Console.WriteLine("\nPress Enter to continue...");
+            Console.ReadLine();
         }
     }
 }

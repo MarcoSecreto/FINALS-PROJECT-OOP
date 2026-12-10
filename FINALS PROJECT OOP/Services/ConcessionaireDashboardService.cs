@@ -12,6 +12,7 @@ namespace FINALS_PROJECT_OOP.Services
         private ConcessionaireMenuService menuService;
         private ConcessionaireReportService reportService;
 
+        // Constructor
         public ConcessionaireDashboardService()
         {
             orderQueue = new ConcessionaireOrderService();
@@ -22,12 +23,14 @@ namespace FINALS_PROJECT_OOP.Services
             reportService = new ConcessionaireReportService();
         }
 
+        // Main concessionaire dashboard
         public void RunDashboard(int storeID)
         {
             bool isRunning = true;
 
             while (isRunning)
             {
+                Console.Clear();
                 deadlineService.UpdateExpiredOrders();
 
                 Console.WriteLine("\n========== CONCESSIONAIRE DASHBOARD ==========");
@@ -50,6 +53,7 @@ namespace FINALS_PROJECT_OOP.Services
 
                     case "2":
                         DisplayPendingOrders(storeID);
+                        Pause();
                         break;
 
                     case "3":
@@ -75,22 +79,47 @@ namespace FINALS_PROJECT_OOP.Services
 
                     default:
                         Console.WriteLine("Invalid option. Please try again.");
+                        Pause();
                         break;
                 }
             }
         }
 
+        // Handle incoming orders
         private void HandleIncomingOrders(int storeID)
         {
             bool isViewing = true;
 
             while (isViewing)
             {
+                Console.Clear();
+
+                var incomingOrder =
+                    orderQueue.GetNextIncomingOrder(storeID);
+
                 orderQueue.DisplayNextIncomingOrder(storeID);
 
-                Console.WriteLine("\n[1] Accept Order");
-                Console.WriteLine("[2] Reject Order");
-                Console.WriteLine("[0] Return to Dashboard");
+                if (incomingOrder == null)
+                {
+                    Console.WriteLine("\n[0] Return to Dashboard");
+                    Console.Write("Choose an option: ");
+
+                    string emptyChoice = Console.ReadLine() ?? "";
+
+                    if (emptyChoice == "0")
+                    {
+                        isViewing = false;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Invalid option.");
+                        Pause();
+                    }
+
+                    continue;
+                }
+
+                Console.WriteLine("\n[0] Return to Dashboard");
                 Console.Write("Choose an option: ");
 
                 string choice = Console.ReadLine() ?? "";
@@ -98,31 +127,15 @@ namespace FINALS_PROJECT_OOP.Services
                 switch (choice)
                 {
                     case "1":
-                        var incomingOrder = orderQueue.GetNextIncomingOrder(storeID);
-
-                        if (incomingOrder != null)
-                        {
-                            orderQueue.AcceptOrder(incomingOrder.OrderID, storeID);
-                        }
-                        else
-                        {
-                            Console.WriteLine("There are no incoming orders.");
-                            isViewing = false;
-                        }
+                        orderQueue.AcceptOrder(
+                            incomingOrder.OrderID, storeID);
+                        Pause();
                         break;
 
                     case "2":
-                        var orderToReject = orderQueue.GetNextIncomingOrder(storeID);
-
-                        if (orderToReject != null)
-                        {
-                            orderQueue.RejectOrder(orderToReject.OrderID, storeID);
-                        }
-                        else
-                        {
-                            Console.WriteLine("There are no incoming orders.");
-                            isViewing = false;
-                        }
+                        orderQueue.RejectOrder(
+                            incomingOrder.OrderID, storeID);
+                        Pause();
                         break;
 
                     case "0":
@@ -131,11 +144,13 @@ namespace FINALS_PROJECT_OOP.Services
 
                     default:
                         Console.WriteLine("Invalid option.");
+                        Pause();
                         break;
                 }
             }
         }
 
+        // Display pending orders
         private void DisplayPendingOrders(int storeID)
         {
             var orders = orderService.GetOrdersByStoreID(storeID);
@@ -166,8 +181,11 @@ namespace FINALS_PROJECT_OOP.Services
             Console.WriteLine("--------------------------------");
         }
 
+        // Mark an order as ready for pickup
         private void HandleMarkReadyForPickup(int storeID)
         {
+            Console.Clear();
+
             DisplayPendingOrders(storeID);
 
             Console.Write("\nEnter Order ID to mark as ready (0 to return): ");
@@ -177,6 +195,7 @@ namespace FINALS_PROJECT_OOP.Services
             if (!int.TryParse(Console.ReadLine(), out orderID))
             {
                 Console.WriteLine("Invalid Order ID.");
+                Pause();
                 return;
             }
 
@@ -192,14 +211,19 @@ namespace FINALS_PROJECT_OOP.Services
                 storeID,
                 pickupMinutes
             );
+
+            Pause();
         }
 
+        // Handle payment management
         private void HandlePayments(int storeID)
         {
             bool isManaging = true;
 
             while (isManaging)
             {
+                Console.Clear();
+
                 paymentService.DisplayPendingPayments(storeID);
 
                 Console.WriteLine("\n========== PAYMENT MANAGEMENT ==========");
@@ -220,6 +244,7 @@ namespace FINALS_PROJECT_OOP.Services
                 if (choice != "1" && choice != "2" && choice != "3")
                 {
                     Console.WriteLine("Invalid option.");
+                    Pause();
                     continue;
                 }
 
@@ -230,6 +255,7 @@ namespace FINALS_PROJECT_OOP.Services
                 if (!int.TryParse(Console.ReadLine(), out orderID))
                 {
                     Console.WriteLine("Invalid Order ID.");
+                    Pause();
                     continue;
                 }
 
@@ -246,17 +272,19 @@ namespace FINALS_PROJECT_OOP.Services
                     paymentService.RejectGcashPayment(orderID, storeID);
                 }
 
-                Console.WriteLine("\nPress Enter to continue...");
-                Console.ReadLine();
+                Pause();
             }
         }
 
+        // Handle menu management
         private void HandleMenuManagement(int storeID)
         {
             bool isManaging = true;
 
             while (isManaging)
             {
+                Console.Clear();
+
                 Console.WriteLine("\n========== MENU MANAGEMENT ==========");
                 Console.WriteLine("[1] View Menu");
                 Console.WriteLine("[2] Add Menu Item");
@@ -296,18 +324,20 @@ namespace FINALS_PROJECT_OOP.Services
 
                 if (isManaging)
                 {
-                    Console.WriteLine("\nPress Enter to continue...");
-                    Console.ReadLine();
+                    Pause();
                 }
             }
         }
 
+        // Handle sales reports
         private void HandleSalesReports(int storeID)
         {
             bool isViewing = true;
 
             while (isViewing)
             {
+                Console.Clear();
+
                 Console.WriteLine("\n========== SALES REPORTS ==========");
                 Console.WriteLine("[1] View Sales Report");
                 Console.WriteLine("[2] View Best-Selling Items");
@@ -337,10 +367,16 @@ namespace FINALS_PROJECT_OOP.Services
 
                 if (isViewing)
                 {
-                    Console.WriteLine("\nPress Enter to continue...");
-                    Console.ReadLine();
+                    Pause();
                 }
             }
+        }
+
+        // Wait for the user before clearing the screen
+        private void Pause()
+        {
+            Console.WriteLine("\nPress Enter to continue...");
+            Console.ReadLine();
         }
     }
 }

@@ -22,6 +22,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             while (isRunning)
             {
+                Console.Clear();
+
                 Console.WriteLine("\n========== ADMIN DASHBOARD ==========");
                 Console.WriteLine("[1] Manage Stores");
                 Console.WriteLine("[2] Manage Users");
@@ -52,6 +54,7 @@ namespace FINALS_PROJECT_OOP.Services
 
                     default:
                         Console.WriteLine("Invalid option. Please try again.");
+                        Pause();
                         break;
                 }
             }
@@ -64,6 +67,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             while (isManaging)
             {
+                Console.Clear();
+
                 Console.WriteLine("\n========== STORE MANAGEMENT ==========");
                 Console.WriteLine("[1] View Stores");
                 Console.WriteLine("[2] Add Store");
@@ -98,8 +103,7 @@ namespace FINALS_PROJECT_OOP.Services
 
                 if (isManaging)
                 {
-                    Console.WriteLine("\nPress Enter to continue...");
-                    Console.ReadLine();
+                    Pause();
                 }
             }
         }
@@ -111,6 +115,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             while (isManaging)
             {
+                Console.Clear();
+
                 Console.WriteLine("\n========== USER MANAGEMENT ==========");
                 Console.WriteLine("[1] View Users");
                 Console.WriteLine("[2] Add User");
@@ -150,8 +156,7 @@ namespace FINALS_PROJECT_OOP.Services
 
                 if (isManaging)
                 {
-                    Console.WriteLine("\nPress Enter to continue...");
-                    Console.ReadLine();
+                    Pause();
                 }
             }
         }
@@ -163,6 +168,8 @@ namespace FINALS_PROJECT_OOP.Services
 
             while (isManaging)
             {
+                Console.Clear();
+
                 Console.WriteLine(
                     "\n========== STORE ASSIGNMENT MANAGEMENT ==========");
 
@@ -204,10 +211,16 @@ namespace FINALS_PROJECT_OOP.Services
 
                 if (isManaging)
                 {
-                    Console.WriteLine("\nPress Enter to continue...");
-                    Console.ReadLine();
+                    Pause();
                 }
             }
+        }
+
+        // Wait for the user before clearing the screen.
+        private void Pause()
+        {
+            Console.WriteLine("\nPress Enter to continue...");
+            Console.ReadLine();
         }
     }
 }
